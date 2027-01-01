@@ -10,6 +10,18 @@ On GitHub, open **Actions → Verify and release**, select the run for the branc
 
 To try the same flow interactively, run the local demo below. To use a different API port, pass `--server.port=9090` when launching the jar and run `CLINIC_API_URL=http://127.0.0.1:9090 npm run dev` in HealthcareAppFE.
 
+## Run the whole demo with Java 17 or newer
+
+Download **clinic-preview** from the branch's successful GitHub Actions run. Extract the ZIP into a new folder, open a terminal there and run:
+
+```sh
+java -jar clinic-preview.jar
+```
+
+Wait for startup and open http://127.0.0.1:9095 in your browser. The React client, API and demo database run in one process. Use the accounts below and synthetic data only. Stop with Ctrl+C. Restarting clears the data.
+
+To build the same file from source, run `(cd HealthcareAppFE && npm ci && npm run build)` with VITE_API_BASE_URL unset, then `./mvnw -Ppreview clean verify`. Find the file under `target/`. The regular Maven build remains API-only.
+
 ## Portfolio walkthrough
 
 1. Sign in as an administrator and add a doctor. Change the daily schedule to 10:00–16:00.
