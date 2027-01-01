@@ -1,8 +1,16 @@
 package com.healthcare.healthcare_system.dto;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+
 public class LoginRequest {
 
+    @Email
+    @NotBlank
+    @Size(max = 255)
     private String email;
+    @NotBlank
     private String password;
 
     public LoginRequest() {}

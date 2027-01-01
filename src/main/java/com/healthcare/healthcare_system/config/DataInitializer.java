@@ -1,5 +1,6 @@
 package com.healthcare.healthcare_system.config;
 
+import org.springframework.context.annotation.Profile;
 import com.healthcare.healthcare_system.model.Doctor;
 import com.healthcare.healthcare_system.model.User;
 import com.healthcare.healthcare_system.repository.DoctorRepository;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Component
+@Profile("demo")
 public class DataInitializer {
 
     private final DoctorRepository doctorRepository;
@@ -32,28 +34,20 @@ public class DataInitializer {
         seedDoctorIfNotExists("Dr. Mehta", "dr.mehta@test.com", "Dermatology");
         seedDoctorIfNotExists("Dr. Iyer", "dr.iyer@test.com", "Neurology");
 
-        seedOrUpdateDefaultUser("Kabir Patient", "kabir@test.com", "CITIZEN", "secret1234");
-        seedOrUpdateDefaultUser("Dr. Sharma", "dr.sharma@test.com", "DOCTOR", "doctor123");
-
-        System.out.println("Doctor seeding check completed.");
+        seedUser("Clinic Admin", "admin@test.com", "ADMIN", "demo-admin-2026");
+        seedUser("Kabir Patient", "kabir@test.com", "CITIZEN", "secret1234");
     }
 
     private void seedDoctorIfNotExists(String name, String email, String specialization) {
         if (doctorRepository.findByEmail(email).isEmpty()) {
             doctorRepository.save(new Doctor(name, email, specialization));
-            System.out.println("Inserted: " + name);
         }
+        seedUser(name, email, "DOCTOR", "doctor123");
     }
 
-    private void seedOrUpdateDefaultUser(String name, String email, String role, String rawPassword) {
-        User user = userRepository.findByEmail(email).orElseGet(User::new);
-
-        user.setName(name);
-        user.setEmail(email);
-        user.setRole(role);
-        user.setPassword(passwordEncoder.encode(rawPassword));
-
-        userRepository.save(user);
-        System.out.println("Seeded/updated login user: " + email + " (" + role + ")");
+    private void seedUser(String name, String email, String role, String password) {
+        if (userRepository.findByEmail(email).isEmpty()) {
+            userRepository.save(new User(name, email, role, passwordEncoder.encode(password)));
+        }
     }
 }

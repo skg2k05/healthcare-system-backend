@@ -1,5 +1,6 @@
 package com.healthcare.healthcare_system.security;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,14 +40,10 @@ public class JwtFilter extends OncePerRequestFilter {
 
             String token = authHeader.substring(7);
 
-            if (jwtUtil.validateToken(token)) {
-
-                String email = jwtUtil.extractEmail(token);
-                String role = jwtUtil.extractRole(token);
-
-                System.out.println("JWT FILTER HIT");
-                System.out.println("JWT EMAIL: " + email);
-                System.out.println("JWT ROLE: " + role);
+            try {
+                var claims = jwtUtil.parse(token);
+                String email = claims.getSubject();
+                String role = claims.get("role", String.class);
 
                 List<SimpleGrantedAuthority> authorities =
                         List.of(new SimpleGrantedAuthority("ROLE_" + role));
@@ -63,6 +60,8 @@ public class JwtFilter extends OncePerRequestFilter {
                 );
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+            } catch (JwtException | IllegalArgumentException invalidToken) {
+                SecurityContextHolder.clearContext();
             }
         }
 

@@ -7,10 +7,12 @@ import jakarta.validation.constraints.Size;
 public class RegisterRequest {
 
     @NotBlank(message = "Name is required")
+    @Size(max = 255)
     private String name;
 
     @Email
     @NotBlank(message = "Email is required")
+    @Size(max = 255)
     private String email;
 
     @NotBlank(message = "Password is required")

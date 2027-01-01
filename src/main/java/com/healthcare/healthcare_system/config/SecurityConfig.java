@@ -5,7 +5,6 @@ import com.healthcare.healthcare_system.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -25,7 +24,7 @@ public class SecurityConfig {
 
     private final JwtUtil jwtUtil;
 
-    @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
+    @Value("${app.cors.allowed-origins}")
     private String allowedOrigins;
 
     public SecurityConfig(JwtUtil jwtUtil) {
@@ -42,19 +41,13 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                        (request, response, cause) -> response.setStatus(401)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/health").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
-                        .requestMatchers("/api/appointments/doctor/**").hasRole("DOCTOR")
-                        .requestMatchers(HttpMethod.PATCH, "/api/appointments/*/status").hasRole("DOCTOR")
-
-                        .requestMatchers(HttpMethod.POST, "/api/appointments").hasRole("CITIZEN")
-                        .requestMatchers(HttpMethod.GET, "/api/appointments/my").hasRole("CITIZEN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/appointments/*/cancel").hasRole("CITIZEN")
-
-                        .requestMatchers("/api/appointments/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
