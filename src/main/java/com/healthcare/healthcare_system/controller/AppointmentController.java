@@ -36,16 +36,14 @@ public class AppointmentController {
         this.doctorRepository = doctorRepository;
     }
 
-    // CITIZEN → view own appointments
     @PreAuthorize("hasRole('CITIZEN')")
     @GetMapping("/my")
     public List<AppointmentResponse> myAppointments(Authentication authentication) {
         User patient = userRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         return appointmentService.getAppointmentsForPatient(patient);
     }
 
-    // DOCTOR → view own appointments (paginated)
     @PreAuthorize("hasRole('DOCTOR')")
     @GetMapping("/doctor/my")
     public Page<AppointmentResponse> doctorAppointments(
@@ -54,12 +52,11 @@ public class AppointmentController {
             @RequestParam(defaultValue = "5") int size
     ) {
         Doctor doctor = doctorRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Doctor not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
 
         return appointmentService.getAppointmentsForDoctor(doctor, page, size);
     }
 
-    // DOCTOR → update appointment status (ONLY ONE METHOD)
     @PreAuthorize("hasRole('DOCTOR')")
     @PatchMapping("/{id}/status")
     public AppointmentResponse updateStatus(
@@ -68,7 +65,7 @@ public class AppointmentController {
             Authentication authentication
     ) {
         Doctor doctor = doctorRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Doctor not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
 
         return appointmentService.updateAppointmentStatus(
                 id,
@@ -77,7 +74,6 @@ public class AppointmentController {
         );
     }
 
-    // CITIZEN → create appointment
     @PreAuthorize("hasRole('CITIZEN')")
     @PostMapping
     public ResponseEntity<AppointmentResponse> createAppointment(
@@ -87,24 +83,13 @@ public class AppointmentController {
         User patient = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        Doctor doctor = doctorRepository.findById(request.getDoctorId())
-                .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
-
-        AppointmentResponse response =
-                appointmentService.createAppointment(
-                        patient,
-                        doctor,
-                        request.getAppointmentDate()
-                );
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.status(201).body(appointmentService.createAppointment(
+                patient, request.getDoctorId(), request.getAppointmentDate()));
     }
-    // CITIZEN → cancel OWN appointment
+
     @PreAuthorize("hasRole('CITIZEN')")
     @PatchMapping("/{id}/cancel")
-    public ResponseEntity<?> cancelByCitizen(@PathVariable Long id) {
-        return ResponseEntity.ok(
-                appointmentService.cancelByCitizen(id)
-        );
+    public AppointmentResponse cancelByCitizen(@PathVariable Long id, Authentication authentication) {
+        return appointmentService.cancelByCitizen(id, authentication.getName());
     }
 }
