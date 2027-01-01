@@ -4,6 +4,12 @@ A Java 17 and Spring Boot portfolio project for patient bookings and doctor sche
 
 ![Patient dashboard with available appointment slots](docs/booking.png)
 
+## Run in a browser with GitHub Codespaces
+
+From your chosen branch, select **Code → Codespaces → Create codespace on this branch**. Use the browser editor and wait for the first build. The container installs the tools and starts the demo automatically. In the **Ports** panel, keep **Clinic demo (9095)** private and click its globe icon to open the app. Use the demo accounts below and synthetic data only.
+
+If the server is still starting, check `tail -f /tmp/clinic-preview.log` in the browser terminal. To rebuild from updated source, run `bash .devcontainer/build.sh` and restart the Codespace. Restarting resets demo records. Stop the Codespace when finished to conserve compute and delete unused Codespaces to free storage. GitHub quota and billing rules apply.
+
 ## Review a change before merging
 
 On GitHub, open **Actions → Verify and release**, select the run for the branch commit and download the **clinic-review** artifact. It contains six browser screenshots from a disposable database. The test checks that the doctor's hours control the available times and the patient sees the completed visit after signing back in.

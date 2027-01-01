@@ -1,0 +1,13 @@
+{
+  "name": "Clinic review",
+  "image": "mcr.microsoft.com/devcontainers/java:1-17-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "forwardPorts": [9095],
+  "portsAttributes": {
+    "9095": { "label": "Clinic demo", "onAutoForward": "openBrowser" }
+  },
+  "postCreateCommand": "bash .devcontainer/build.sh",
+  "postStartCommand": "nohup bash .devcontainer/start.sh > /tmp/clinic-preview.log 2>&1 < /dev/null &"
+}
