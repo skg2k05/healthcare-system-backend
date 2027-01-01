@@ -1,0 +1,47 @@
+name: Verify and release
+on:
+  pull_request:
+  push:
+    branches: [master, main, 'feature/**']
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_PROJECT_NAME: clinic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: HealthcareAppFE/package-lock.json
+      - run: bash mvnw -B clean verify
+      - working-directory: HealthcareAppFE
+        run: npm ci && npm run lint && npm run build
+      - name: Verify application with PostgreSQL
+        run: |
+          export DB_PASSWORD=$(openssl rand -hex 24)
+          export JWT_SECRET=$(openssl rand -base64 32)
+          export ADMIN_EMAIL=ci@example.org
+          export ADMIN_PASSWORD=$(openssl rand -hex 16)
+          docker compose up -d --build
+          curl -fsS --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/api/health
+          python3 deploy/smoke.py
+          docker compose down
+      - name: Package verified images for tagged releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          docker save clinic-api clinic-web | gzip > clinic-images.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: clinic-images
+          path: clinic-images.tar.gz
