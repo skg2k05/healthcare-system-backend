@@ -8,7 +8,14 @@ A Java 17 and Spring Boot portfolio project for patient bookings and doctor sche
 
 From your chosen branch, select **Code → Codespaces → Create codespace on this branch**. Use the browser editor and wait for the first build. The container installs the tools and starts the demo automatically. In the **Ports** panel, keep **Clinic demo (9095)** private and click its globe icon to open the app. Use the demo accounts below and synthetic data only.
 
-If the server is still starting, check `tail -f /tmp/clinic-preview.log` in the browser terminal. To rebuild from updated source, run `bash .devcontainer/build.sh` and restart the Codespace. Restarting resets demo records. Stop the Codespace when finished to conserve compute and delete unused Codespaces to free storage. GitHub quota and billing rules apply.
+### Edit and preview side by side
+
+1. In the browser editor, use **Ports → Clinic demo → Preview in Editor** if available, or open the forwarded URL in a second browser window. Keep it private. Split the editor to place code and preview side by side.
+2. Edit `HealthcareAppFE/src/pages` or `HealthcareAppFE/src/clinic.css` and save. Vite updates the page automatically. Open `/swagger-ui/index.html` on the same forwarded URL to try the API.
+3. After editing Java under `src/main/java`, run `bash .devcontainer/build.sh --api-only` in the Codespaces terminal. The backend restarts only after its tests pass. Sign in again after restart. The H2 database is temporary and independent of Render.
+4. To work alongside another contributor, choose a separate branch for your edits. Commit and push through Source Control before switching branches. Avoid committing credentials or real patient information.
+
+For an existing Codespace, save your work and run **Codespaces: Rebuild Container** after updating the dev container configuration. To troubleshoot startup, run `tail -f /tmp/clinic-preview.log`. To start manually if the server is stopped, run `bash .devcontainer/start.sh`. Stop the Codespace when finished to conserve compute and delete unused Codespaces to free storage. GitHub quota and billing rules apply.
 
 ## Review a change before merging
 
@@ -125,6 +132,8 @@ Before starting Compose, create a private, untracked `.env` in the project root.
 Open http://localhost:8080 for the client or http://localhost:8080/swagger-ui/index.html for the API. Nginx routes API calls to Spring Boot. Only the loopback web port is exposed. PostgreSQL data survives `docker compose down`. To run the synthetic concurrency check, export ADMIN_EMAIL and ADMIN_PASSWORD in your shell and run `python3 deploy/smoke.py` against a disposable local stack. This creates test records.
 
 ## Persistent development database
+
+For hosted services see [Restore a Render deployment](docs/render.md).
 
 Leave the demo profile off. Create a database and set these environment variables before launching the jar.
 

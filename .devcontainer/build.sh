@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-(
-  cd HealthcareAppFE
-  npm ci
-  VITE_API_BASE_URL='' npm run build
-)
-bash mvnw -B -ntp -Ppreview clean package -DskipTests
+if [[ ${1:-} != --api-only ]]; then
+  (cd HealthcareAppFE && npm ci --no-fund --no-audit)
+fi
+bash mvnw -B -ntp clean verify
+# Publish a complete jar only after tests pass. Maven clean cannot delete the running copy.
+mkdir -p .clinic-dev
+cp target/healthcare-system-*.jar .clinic-dev/next.jar
+mv .clinic-dev/{next,api}.jar
