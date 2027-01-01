@@ -90,6 +90,20 @@
 			<artifactId>postgresql</artifactId>
 		</dependency>
 
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -101,4 +115,28 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<profile>
+			<id>preview</id>
+			<build>
+				<finalName>clinic-preview</finalName>
+				<resources>
+					<resource>
+						<directory>src/main/resources</directory>
+					</resource>
+					<resource>
+						<directory>src/preview/resources</directory>
+					</resource>
+					<resource>
+						<directory>HealthcareAppFE/dist</directory>
+						<targetPath>static</targetPath>
+						<includes>
+							<include>index.html</include>
+							<include>assets/**</include>
+						</includes>
+					</resource>
+				</resources>
+			</build>
+		</profile>
+	</profiles>
 </project>

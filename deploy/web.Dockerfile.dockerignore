@@ -1,0 +1,3 @@
+*
+!HealthcareAppFE/dist/**
+!deploy/default.conf

@@ -1,7 +1,3 @@
-//package com.healthcare.healthcare_system.model;
-//
-//public class user {
-//}
 package com.healthcare.healthcare_system.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -87,9 +83,4 @@ public class User {
     public void setPassword(String password) {
         this.password= password;
     }
-
-
-//    public void orElseThrow(Object userNotFound) {
-//        return;
-//    }
 }

@@ -24,7 +24,26 @@ public class Doctor {
     @JoinColumn(name ="hospital_id")
     private Hospital hospital;
 
-    // Default constructor (Required by JPA)
+    private int startHour = 9;
+    private int endHour = 17;
+    private boolean accepting = true;
+
+    public int getStartHour() { return startHour; }
+    public int getEndHour() { return endHour; }
+    public boolean isAccepting() { return accepting; }
+
+    public void schedule(int start, int end, boolean active) {
+        startHour = start;
+        endHour = end;
+        accepting = active;
+    }
+
+    public boolean offers(java.time.LocalDateTime time) {
+        return accepting && time.getHour() >= startHour && time.getHour() < endHour
+                && time.getMinute() % 30 == 0 && time.getSecond() == 0 && time.getNano() == 0;
+    }
+
+
     public Doctor() {}
 
     // Constructor for easy object creation

@@ -1,8 +1,7 @@
 package com.healthcare.healthcare_system.exception;
 
-import jakarta.servlet.http.HttpServletRequest;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -20,13 +19,6 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-
-    private boolean isSwaggerRequest(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        return path.startsWith("/v3/api-docs") || path.startsWith("/swagger-ui");
-    }
-
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Object> handleValidationErrors(MethodArgumentNotValidException ex) {
         String errorMessage = ex.getBindingResult()
@@ -43,45 +35,43 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<Object> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
-        if (isSwaggerRequest(request)) return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    public ResponseEntity<Object> handleNotFound(ResourceNotFoundException ex) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     @ExceptionHandler(UnauthorizedActionException.class)
-    public ResponseEntity<Object> handleUnauthorized(UnauthorizedActionException ex, HttpServletRequest request) {
-        if (isSwaggerRequest(request)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+    public ResponseEntity<Object> handleUnauthorized(UnauthorizedActionException ex) {
         return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
     @ExceptionHandler(InvalidAppointmentStatusException.class)
-    public ResponseEntity<Object> handleInvalidStatus(InvalidAppointmentStatusException ex, HttpServletRequest request) {
-        if (isSwaggerRequest(request)) return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+    public ResponseEntity<Object> handleInvalidStatus(InvalidAppointmentStatusException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
-        if (isSwaggerRequest(request)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+    public ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex) {
         return buildResponse(HttpStatus.FORBIDDEN, "Access denied: " + ex.getMessage());
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<Object> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
-        if (isSwaggerRequest(request)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    public ResponseEntity<Object> handleAuthentication(AuthenticationException ex) {
         return buildResponse(HttpStatus.UNAUTHORIZED, "Auth failed: " + ex.getMessage());
     }
 
     @ExceptionHandler(EmailAlreadyExistsException.class)
     public ResponseEntity<Object> handleEmailAlreadyExists(EmailAlreadyExistsException ex) {
-        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Object> handleGeneric(Exception ex, HttpServletRequest request) throws Exception {
-        if (isSwaggerRequest(request)) throw ex;
-        logger.error("Unexpected error occurred: ", ex); // Robust logging instead of printStackTrace
-        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.");
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Object> malformedBody() {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Invalid request body or date format");
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Object> handleStatus(ResponseStatusException ex) {
+        return buildResponse(HttpStatus.valueOf(ex.getStatusCode().value()), ex.getReason());
     }
 
     private ResponseEntity<Object> buildResponse(HttpStatus status, String message) {

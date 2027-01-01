@@ -1,178 +1,103 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import Visits from "./Visits";
 import api from "../services/api";
 
 function CitizenDashboard() {
-  const navigate = useNavigate();
+
   const [appointments, setAppointments] = useState([]);
   const [doctors, setDoctors] = useState([]);
 
   const [doctorId, setDoctorId] = useState("");
   const [appointmentDate, setAppointmentDate] = useState("");
 
+  const [error, setError] = useState("");
+
   useEffect(() => {
-    fetchAppointments();
-    fetchDoctors();
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    Promise.all([api.get("/api/appointments/my", options), api.get("/api/doctors", options)])
+      .then(([visits, directory]) => {
+        setAppointments(visits.data);
+        setDoctors(directory.data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError("Could not load appointments and doctors.");
+      });
+    return () => controller.abort();
   }, []);
 
-  const fetchAppointments = async () => {
+  const [day, setDay] = useState("");
+  const [slots, setSlots] = useState(null);
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    if (!doctorId || !day) return;
+    const controller = new AbortController();
+    api.get(`/api/doctors/${doctorId}/slots`, { params: { date: day }, signal: controller.signal })
+      .then(({ data }) => setSlots(data))
+      .catch(() => {
+        if (!controller.signal.aborted) setError("Unable to load available times.");
+      });
+    return () => controller.abort();
+  }, [doctorId, day, appointments, refresh]);
+
+  function clearSelection() {
+    setSlots(null);
+    setAppointmentDate("");
+    setError("");
+  }
+
+  const handleBooking = async (event) => {
+    event.preventDefault();
+    setError("");
     try {
-      const response = await api.get("/api/appointments/my");
-      setAppointments(response.data);
-    } catch (error) {
-      console.error("Error fetching appointments:", error);
-    }
-  };
-
-  const fetchDoctors = async () => {
-    try {
-      const response = await api.get("/api/doctors");
-      setDoctors(response.data || []);
-    } catch (error) {
-      console.error("Error fetching doctors:", error);
-    }
-  };
-
-  const handleBooking = async (e) => {
-    e.preventDefault();
-
-    // Formatting date to include seconds for Spring Boot LocalDateTime
-    const formattedDate = appointmentDate.includes(":") && appointmentDate.split(":").length === 2
-      ? `${appointmentDate}:00`
-      : appointmentDate;
-
-    const payload = {
-      doctorId: Number(doctorId),
-      appointmentDate: formattedDate,
-    };
-
-    try {
-      const response = await api.post("/api/appointments", payload);
-
-      if (response.status === 200 || response.status === 201) {
-        alert("Appointment booked successfully!");
-        setDoctorId("");
-        setAppointmentDate("");
-        fetchAppointments();
-      }
-    } catch (error) {
-      if (error.response) {
-        console.error("Backend Error Data:", error.response.data);
-        alert(`Booking failed: ${error.response.data.message || "Server Error"}`);
-      } else {
-        console.error("Request Error:", error.message);
-        alert("Booking failed: Could not connect to server.");
-      }
+      const { data } = await api.post("/api/appointments", { doctorId: Number(doctorId), appointmentDate });
+      setAppointments(current => [...current, data]);
+      setDoctorId("");
+      setAppointmentDate("");
+    } catch (err) {
+      clearSelection();
+      setRefresh(value => value + 1);
+      setError(err.response?.data?.message || "Could not book appointment.");
     }
   };
 
   const handleCancel = async (id) => {
+    setError("");
     try {
-      await api.patch(`/api/appointments/${id}/cancel`);
-      fetchAppointments();
-    } catch (error) {
-      console.error("Cancel failed:", error);
+      const { data } = await api.patch(`/api/appointments/${id}/cancel`);
+      setAppointments(current => current.map(item => item.id === id ? data : item));
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not cancel appointment.");
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("role");
-    navigate("/login");
-  };
-
-  return (
-    <div style={{ padding: "50px", fontFamily: "Arial, sans-serif" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h2>Citizen Dashboard</h2>
-        <button onClick={handleLogout} style={{ backgroundColor: "#ff4d4d", color: "white", border: "none", padding: "10px 20px", cursor: "pointer" }}>
-          Logout
-        </button>
-      </div>
-
-      <hr />
-
-      <div style={{ maxWidth: "400px", background: "#f9f9f9", padding: "20px", borderRadius: "8px" }}>
-        <h3>Book Appointment</h3>
-        <form onSubmit={handleBooking}>
-          <div style={{ marginBottom: "15px" }}>
-            <label>Doctor ID:</label>
-            <select
-              value={doctorId}
-              onChange={(e) => setDoctorId(e.target.value)}
-              required
-              style={{ width: "100%", padding: "8px", marginTop: "5px" }}
-            >
-              <option value="">Select a doctor</option>
-              {doctors.map((doctor) => (
-                <option key={doctor.id} value={doctor.id}>
-                  {doctor.name} (ID: {doctor.id}) - {doctor.specialization}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div style={{ marginBottom: "15px" }}>
-            <label>Date & Time:</label>
-            <input
-              type="datetime-local"
-              value={appointmentDate}
-              onChange={(e) => setAppointmentDate(e.target.value)}
-              required
-              style={{ width: "100%", padding: "8px", marginTop: "5px" }}
-            />
-          </div>
-
-          <button type="submit" style={{ width: "100%", padding: "10px", backgroundColor: "#007bff", color: "white", border: "none", cursor: "pointer" }}>
-            Confirm Booking
-          </button>
-        </form>
-      </div>
-
-      <hr />
-
-      <h3>My Appointments</h3>
-
-      {appointments.length === 0 ? (
-        <p>No appointments found.</p>
-      ) : (
-        <div style={{ display: "grid", gap: "15px" }}>
-          {appointments.map((appointment) => (
-            <div key={appointment.id} style={{ border: "1px solid #ddd", padding: "15px", borderRadius: "5px" }}>
-              <strong>Doctor:</strong> {appointment.doctorName} <br />
-              <strong>Specialization:</strong> {appointment.specialization} <br />
-              <strong>Date:</strong> {new Date(appointment.appointmentDate).toLocaleString()} <br />
-              <strong>Status:</strong>{" "}
-              <span
-                style={{
-                  color:
-                    appointment.status === "BOOKED"
-                      ? "blue"
-                      : appointment.status === "COMPLETED"
-                      ? "green"
-                      : "red",
-                  fontWeight: "bold",
-                }}
-              >
-                {appointment.status}
-              </span>
-
-              {appointment.status === "BOOKED" && (
-                <div style={{ marginTop: "10px" }}>
-                  <button
-                    onClick={() => handleCancel(appointment.id)}
-                    style={{ backgroundColor: "transparent", color: "red", border: "1px solid red", cursor: "pointer", padding: "5px 10px" }}
-                  >
-                    Cancel Appointment
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
+  return <main>
+    <h1>Patient dashboard</h1>
+    {error && <p role="alert">{error}</p>}
+    <section>
+      <h2>Book a visit</h2>
+      <form onSubmit={handleBooking}>
+        <div className="fields">
+          <label>Doctor<select required value={doctorId} onChange={e => { clearSelection(); setDoctorId(e.target.value); }}>
+            <option value="">Select a doctor</option>
+            {doctors.map(d => <option key={d.id} value={d.id}>{d.name} · {d.specialization}</option>)}
+          </select></label>
+          <label>Visit date<input type="date" value={day} required
+            onChange={e => { clearSelection(); setDay(e.target.value); }} /></label>
         </div>
-      )}
-    </div>
-  );
+        {doctorId && day && slots && <div>
+          <p>{slots.length ? "Available times · 30 minutes per visit" : "No openings on this date. Try another day."}</p>
+          <div className="slots">{slots.map(time =>
+            <button key={time} type="button" aria-pressed={time === appointmentDate}
+              onClick={() => setAppointmentDate(time)}>{time.slice(11, 16)}</button>
+          )}</div>
+        </div>}
+        <button disabled={!appointmentDate}>Confirm Booking</button>
+      </form>
+    </section>
+    <Visits items={appointments} onChange={handleCancel} />
+  </main>;
 }
 
 export default CitizenDashboard;

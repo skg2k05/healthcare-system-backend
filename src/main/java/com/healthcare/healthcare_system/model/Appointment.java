@@ -1,7 +1,7 @@
 package com.healthcare.healthcare_system.model;
 
 import jakarta.persistence.*;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 public class Appointment {
@@ -16,7 +16,7 @@ public class Appointment {
     @ManyToOne
     private Doctor doctor;
 
-    private LocalDate appointmentDate;
+    private LocalDateTime appointmentDate;
 
     @Enumerated(EnumType.STRING)
     private AppointmentStatus status;
@@ -35,7 +35,7 @@ public class Appointment {
         return doctor;
     }
 
-    public LocalDate getAppointmentDate() {
+    public LocalDateTime getAppointmentDate() {
         return appointmentDate;
     }
 
@@ -53,7 +53,7 @@ public class Appointment {
         this.doctor = doctor;
     }
 
-    public void setAppointmentDate(LocalDate appointmentDate) {
+    public void setAppointmentDate(LocalDateTime appointmentDate) {
         this.appointmentDate = appointmentDate;
     }
 
