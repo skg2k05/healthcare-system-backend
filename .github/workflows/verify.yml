@@ -26,6 +26,8 @@ jobs:
       - run: bash mvnw -B clean verify
       - working-directory: HealthcareAppFE
         run: npm ci && npm run lint && npm run build
+      - name: Install browser test tools
+        run: python3 -m pip install playwright==1.55.0
       - name: Verify application with PostgreSQL
         run: |
           export DB_PASSWORD=$(openssl rand -hex 24)
@@ -35,7 +37,14 @@ jobs:
           docker compose up -d --build
           curl -fsS --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/api/health
           python3 deploy/smoke.py
+          CHROME_PATH="$(command -v google-chrome)" python3 deploy/browser_review.py
           docker compose down
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-review
+          path: review-frames/*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Package verified images for tagged releases
         if: startsWith(github.ref, 'refs/tags/v')
         run: |

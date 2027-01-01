@@ -4,6 +4,12 @@ A Java 17 and Spring Boot portfolio project for patient bookings and doctor sche
 
 ![Patient dashboard with available appointment slots](docs/booking.png)
 
+## Review a change before merging
+
+On GitHub, open **Actions → Verify and release**, select the run for the branch commit and download the **clinic-review** artifact. It contains six browser screenshots from a disposable database. The test checks that the doctor's hours control the available times and the patient sees the completed visit after signing back in.
+
+To try the same flow interactively, run the local demo below. To use a different API port, pass `--server.port=9090` when launching the jar and run `CLINIC_API_URL=http://127.0.0.1:9090 npm run dev` in HealthcareAppFE.
+
 ## Portfolio walkthrough
 
 1. Sign in as an administrator and add a doctor. Change the daily schedule to 10:00–16:00.
