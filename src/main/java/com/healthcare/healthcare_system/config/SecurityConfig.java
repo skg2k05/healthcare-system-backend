@@ -4,6 +4,8 @@ import com.healthcare.healthcare_system.security.JwtFilter;
 import com.healthcare.healthcare_system.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -32,8 +34,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, Environment environment) throws Exception {
         JwtFilter jwtFilter = new JwtFilter(jwtUtil);
+
+        if (environment.matchesProfiles("demo")) {
+            http.authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.GET,
+                    "/", "/index.html", "/assets/**", "/login", "/register",
+                    "/admin-dashboard", "/doctor-dashboard", "/citizen-dashboard").permitAll());
+        }
 
         http
                 .csrf(csrf -> csrf.disable())

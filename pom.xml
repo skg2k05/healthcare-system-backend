@@ -115,4 +115,28 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<profile>
+			<id>preview</id>
+			<build>
+				<finalName>clinic-preview</finalName>
+				<resources>
+					<resource>
+						<directory>src/main/resources</directory>
+					</resource>
+					<resource>
+						<directory>src/preview/resources</directory>
+					</resource>
+					<resource>
+						<directory>HealthcareAppFE/dist</directory>
+						<targetPath>static</targetPath>
+						<includes>
+							<include>index.html</include>
+							<include>assets/**</include>
+						</includes>
+					</resource>
+				</resources>
+			</build>
+		</profile>
+	</profiles>
 </project>
