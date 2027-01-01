@@ -1,29 +1,26 @@
 import axios from "axios";
 
-const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL;
-const configuredTimeout = Number(import.meta.env.VITE_API_TIMEOUT_MS);
-
-const defaultBaseUrl =
-  import.meta.env.DEV
-    ? "http://localhost:8081"
-    : "https://healthcare-system-backend-t79z.onrender.com";
-
+const timeout = Number(import.meta.env.VITE_API_TIMEOUT_MS);
 const api = axios.create({
-  baseURL: configuredBaseUrl || defaultBaseUrl,
-  timeout: Number.isFinite(configuredTimeout) && configuredTimeout > 0
-    ? configuredTimeout
-    : 60000,
+  baseURL: import.meta.env.VITE_API_BASE_URL || "/",
+  timeout: Number.isFinite(timeout) && timeout > 0 ? timeout : 15000,
 });
 
-// Attach JWT automatically
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
-
-  if (token) {
+  if (token && !config.url.startsWith("/api/auth/")) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-
   return config;
+});
+
+api.interceptors.response.use(undefined, (error) => {
+  if (error.response?.status === 401 && !error.config.url.startsWith("/api/auth/")) {
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    window.location.replace("/login");
+  }
+  return Promise.reject(error);
 });
 
 export default api;
